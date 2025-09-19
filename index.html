@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pastel Yearly Health Tracker</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💚</text></svg>">
+    <meta name="description" content="Track your daily health and routine activities with this beautiful pastel-themed tracker">
+    <style>
+        :root {
+            --bg: #c4a084; 
+            --card: #fff8f3; 
+            --accent: #369b85; 
+            --accent-2: #f74e83;
+            --muted: #6b6b6b; 
+            --shadow: 0 6px 20px rgba(90,168,151,0.08);
+            --good: #c7f3d7; 
+            --mid: #fff2c7; 
+            --low: #ffd8d8;
+            font-family: Inter, "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            margin: 0; 
+            background: linear-gradient(180deg, var(--bg), #fff); 
+            color: #243b36;
+            min-height: 100vh;
+            padding-bottom: 20px;
+        }
+        
+        header {
+    position: relative;       
+    padding: 22px 14px 30px;  
+    display: flex;
+    align-items: center;     
+    justify-content: space-between; 
+    flex-wrap: nowrap;       
+    background: linear-gradient(90deg, #eaf8f5 0%, #fff0f6 100%);
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+    min-height: 60px;        
+    box-sizing: border-box;
+}
+
+header h1 {
+    font-size: 20px;
+    margin: 0;
+    color: var(--accent);
+}
+
+header p {
+    margin: 0 0 0 12px;       
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Reminder button */
+header button {
+    position: relative;      
+    top: 0;
+    right: 0;
+    margin: 0;
+}
+    
+        
+        main {
+            max-width: 1150px; 
+            margin: 20px auto; 
+            padding: 10px; 
+            display: grid; 
+            grid-template-columns: 1fr 420px; 
+            gap: 20px; 
+            align-items: start;
+        }
+        
+        .year-panel {
+            background: var(--card); 
+            padding: 14px; 
+            border-radius: 12px; 
+            box-shadow: var(--shadow);
+        }
+        
+        .months-grid {
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 12px;
+        }
+        
+        .month {
+            background: #ffffff; 
+            padding: 10px; 
+            border-radius: 10px; 
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        
+        .month h3 {
+            margin: 0; 
+            font-size: 14px; 
+            color: #3e6b62; 
+            text-align: center;
+        }
+        
+        .week-days {
+            display: grid; 
+            grid-template-columns: repeat(7, 1fr); 
+            margin-top: 8px; 
+            font-size: 11px; 
+            color: var(--muted); 
+            text-align: center;
+        }
+        
+        .days {
+            display: grid; 
+            grid-template-columns: repeat(7, 1fr); 
+            gap: 4px; 
+            margin-top: 6px;
+        }
+        
+        .day {
+            width: 28px; 
+            height: 28px; 
+            line-height: 28px; 
+            border-radius: 6px; 
+            background: #fff; 
+            text-align: center; 
+            font-size: 12px; 
+            color: #334; 
+            cursor: pointer; 
+            user-select: none; 
+            transition: transform .12s ease; 
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        
+        .day:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 6px 12px rgba(66,66,66,0.06);
+        }
+        
+        .day.empty {
+            background: transparent; 
+            cursor: default; 
+            border: 0;
+        }
+        
+        .day.good { background: var(--good); }
+        .day.mid { background: var(--mid); }
+        .day.low { background: var(--low); }
+        
+        .day.selected {
+            outline: 2px solid rgba(90,168,151,0.25); 
+            box-shadow: 0 6px 14px rgba(90,168,151,0.08);
+        }
+        
+        /* new border classes for nutrition/routine/both */
+        .day.nutrition-complete { border: 3px solid #7ed957 !important; }
+        .day.routine-complete { border: 3px solid #4da6ff !important; }
+        .day.both-complete { border: 3px solid #ffbf00 !important; }
+
+        .side-panel {
+            background: var(--card); 
+            padding: 14px; 
+            border-radius: 12px; 
+            box-shadow: var(--shadow); 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px;
+        }
+        
+        .selected-info {
+            font-size: 13px; 
+            color: #2d5b54; 
+            font-weight: 600;
+        }
+        
+        .small {
+            font-size: 12px; 
+            color: var(--muted);
+        }
+        
+        .graph-card {
+            background: #fff; 
+            padding: 10px; 
+            border-radius: 10px; 
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        
+        canvas { 
+            width: 100%; 
+            height: 160px; 
+            display: block;
+        }
+        
+        .overlay {
+            position: fixed; 
+            inset: 0; 
+            display: none; 
+            align-items: center; 
+            justify-content: center; 
+            background: linear-gradient(rgba(10,10,10,0.35), rgba(10,10,10,0.35)); 
+            z-index: 999;
+        }
+        
+        .modal {
+            width: 820px; 
+            max-width: 95%; 
+            background: var(--card); 
+            border-radius: 14px; 
+            padding: 18px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+        }
+        
+        .modal-head {
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            gap: 10px;
+        }
+        
+        .modal-head h2 {
+            margin: 0; 
+            color: var(--accent-2); 
+            font-size: 18px;
+        }
+        
+        .columns {
+            display: flex; 
+            gap: 18px; 
+            margin-top: 12px;
+        }
+        
+        .col {
+            flex: 1; 
+            background: #fff; 
+            padding: 12px; 
+            border-radius: 10px; 
+            border: 1px solid rgba(0,0,0,0.04); 
+            max-height: 380px; 
+            overflow: auto;
+        }
+        
+        .col h4 {
+            margin: 0 0 8px 0; 
+            color: #2c5550;
+        }
+        
+        .chk {
+            display: block; 
+            margin: 8px 0; 
+            font-size: 14px; 
+            color: #2b2b2b;
+        }
+        
+        .modal-actions {
+            display: flex; 
+            justify-content: center; 
+            gap: 12px; 
+            margin-top: 14px;
+        }
+        
+        .btn {
+            padding: 10px 16px; 
+            border-radius: 10px; 
+            border: none; 
+            cursor: pointer; 
+            font-weight: 600;
+        }
+        
+        .btn.save {
+            background: linear-gradient(90deg, var(--accent), #6bb39f); 
+            color: white;
+        }
+        
+        .btn.close {
+            background: #fff; 
+            border: 1px solid rgba(0,0,0,0.06); 
+            color: #444;
+        }
+        
+        .btn.clear {
+            background: #ff6b6b; 
+            color: white;
+        }
+        
+        footer {
+            max-width: 1150px; 
+            margin: 12px auto 40px; 
+            text-align: center; 
+            color: var(--muted); 
+            font-size: 13px;
+        }
+        
+        @media (max-width: 980px) {
+            main {
+                grid-template-columns: 1fr; 
+                padding: 12px;
+            }
+            
+            .columns {
+                flex-direction: column;
+            }
+        }
+        
+        /* Loading indicator */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--muted);
+        }
+        
+        /* Error message styling */
+        .error-message {
+            display: none;
+            background: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>HEALTH TRACKER</h1>
+    <!-- reminder button will be appended via JS on load -->
+</header>
+
+<main>
+    <div class="year-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px">
+            <div style="font-weight:700; color:#2f6d63">Year: <span id="yearLabel"></span></div>
+            <button id="exportBtn" class="btn save" style="padding: 6px 12px; font-size: 12px;">Export Data</button>
+        </div>
+        <div class="loading" id="calendarLoading">Loading calendar...</div>
+        <div class="error-message" id="calendarError"></div>
+        <div class="months-grid" id="monthsGrid"></div>
+    </div>
+
+    <aside class="side-panel">
+        <div>
+            <div class="selected-info" id="selectedLabel">Select a date</div>
+            <div class="small" id="selectedProgress">No data yet</div>
+        </div>
+
+        <div class="graph-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-weight:700; color:#2f6d63">Monthly Progress</div>
+                <div style="font-size:12px; color:var(--muted)">% average completed per month</div>
+            </div>
+            <canvas id="monthChart" width="600" height="160" aria-label="Monthly progress chart"></canvas>
+        </div>
+
+        <div class="graph-card">
+            <div style="font-weight:700; color:#2f6d63; margin-bottom:6px">Legend</div>
+            <div class="small">Green border = nutrition complete · Blue border = routine complete · Gold = both complete</div>
+            <div class="small" style="margin-top: 8px;">
+                <span style="background: var(--good); padding: 2px 6px; border-radius: 4px;">Good</span>
+                <span style="background: var(--mid); padding: 2px 6px; border-radius: 4px; margin-left: 4px;">Partial</span>
+                <span style="background: var(--low); padding: 2px 6px; border-radius: 4px; margin-left: 4px;">Low</span>
+            </div>
+        </div>
+    </aside>
+</main>
+
+<!-- popup modal -->
+<div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-head">
+            <h2 id="modalTitle">DAILY CHECKLIST</h2>
+            <div class="small" id="modalDateInfo">—</div>
+        </div>
+
+        <div class="columns">
+            <div class="col" id="colRoutine">
+                <h4>Routine</h4>
+                <!-- Routine items will be inserted here -->
+            </div>
+            <div class="col" id="colNutrition">
+                <h4>Nutrition & Health</h4>
+                <!-- Nutrition items will be inserted here -->
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn save" id="saveBtn">Save</button>
+            <button class="btn clear" id="clearBtn">Clear</button>
+            <button class="btn close" id="closeBtn">Close</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+// Use a more robust structure to avoid potential scope issues
+document.addEventListener('DOMContentLoaded', function() {
+    'use strict'; // Enable strict mode to catch common coding mistakes
+    
+    /* ========== Config lists ========== */
+    const ROUTINE_ITEMS = [
+        { key:'wake6', text:'Wake up at 6' },
+        { key:'quran', text:"Qur'an recitation (1 hour)" },
+        { key:'breakfast', text:'Breakfast' },
+        { key:'nap', text:'Nap (2–4)' },
+        { key:'slot1', text:'Study Slot 1 (4–6)' },
+        { key:'slot2', text:'Study Slot 2 (8–10)' },
+        { key:'slot3', text:'Study Slot 3 (flexible)' },
+        { key:'dinner', text:'Dinner' },
+        { key:'sleep12', text:'Sleep before 12' }
+    ];
+    
+    const NUTRITION_ITEMS = [
+        { key:'lukewarm', text:'Lukewarm water in morning' },
+        { key:'banana', text:'Banana / Egg' },
+        { key:'protein', text:'Protein (dal/paneer/egg/chicken)' },
+        { key:'calcium', text:'Calcium (milk/curd)' },
+        { key:'fruits', text:'Fruits' },
+        { key:'veggies', text:'Veggies/Salad' },
+        { key:'water', text:'8 glasses of water' },
+        { key:'milkNight', text:'Milk at night' }
+    ];
+
+    /* ========== DOM refs ========== */
+    const overlay = document.getElementById('overlay');
+    const modalDateInfo = document.getElementById('modalDateInfo');
+    const colRoutine = document.getElementById('colRoutine');
+    const colNutrition = document.getElementById('colNutrition');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const monthsGrid = document.getElementById('monthsGrid');
+    const yearLabel = document.getElementById('yearLabel');
+    const monthChart = document.getElementById('monthChart');
+    const exportBtn = document.getElementById('exportBtn');
+    const calendarError = document.getElementById('calendarError');
+    const calendarLoading = document.getElementById('calendarLoading');
+    
+    const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    /* ========== Reminder button (appended to header) ========== */
+    const remindBtn = document.createElement('button');
+    remindBtn.textContent = '🔔 Enable Reminders';
+    remindBtn.setAttribute('aria-label', 'Enable reminder notifications');
+    remindBtn.style.cssText = 'position:absolute; right:16px; top:18px; padding:8px 12px; border-radius:10px; border:none; background:var(--accent); color:white; cursor:pointer; font-size:13px';
+    document.querySelector('header').appendChild(remindBtn);
+
+    // Check if notifications are supported
+    if (!('Notification' in window)) {
+        remindBtn.style.display = 'none';
+    }
+
+    remindBtn.addEventListener('click', async () => {
+        try {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+                alert('Reminders enabled. Keep this tab open for notifications (2-hour water reminders).');
+                // Store interval id so user enabling again won't duplicate
+                if (!window._reminderSet) {
+                    window._reminderSet = setInterval(() => {
+                        // Check if we're allowed to show notifications
+                        if (Notification.permission === 'granted') {
+                            new Notification('💧 Time to drink water!', {
+                                body: 'Stay hydrated for better health!',
+                                icon: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💧</text></svg>'
+                            });
+                        }
+                    }, 2 * 60 * 60 * 1000);
+                }
+            } else {
+                alert('Permission denied for notifications.');
+            }
+        } catch (error) {
+            console.error('Notification error:', error);
+            alert('Failed to enable notifications. This might not be supported in your browser.');
+        }
+    });
+
+    /* ========== Year & rendering ========= */
+    const today = new Date();
+    const YEAR = today.getFullYear();
+    yearLabel.textContent = YEAR;
+    let activeKey = null;
+
+    function createChecklistItems(container, items) {
+        container.innerHTML = '';
+        items.forEach(it => {
+            const lbl = document.createElement('label');
+            lbl.className = 'chk';
+            lbl.innerHTML = `<input type="checkbox" data-key="${it.key}"> ${it.text}`;
+            container.appendChild(lbl);
+        });
+    }
+
+    // Initialize checklists
+    createChecklistItems(colRoutine, ROUTINE_ITEMS);
+    createChecklistItems(colNutrition, NUTRITION_ITEMS);
+
+    function renderYear() {
+        try {
+            monthsGrid.innerHTML = '';
+            monthNames.forEach((m, mi) => {
+                const monthDiv = document.createElement('div'); 
+                monthDiv.className = 'month';
+                monthDiv.innerHTML = `<h3>${m}</h3>`;
+                
+                const wd = document.createElement('div'); 
+                wd.className = 'week-days';
+                dayNames.forEach(d => { 
+                    const e = document.createElement('div'); 
+                    e.innerText = d[0]; // Just use first letter
+                    e.setAttribute('aria-label', d); // Full name for screen readers
+                    wd.appendChild(e); 
+                });
+                monthDiv.appendChild(wd);
+
+                const daysDiv = document.createElement('div'); 
+                daysDiv.className = 'days';
+                const daysInMonth = new Date(YEAR, mi + 1, 0).getDate();
+                const firstDay = new Date(YEAR, mi, 1).getDay();
+                
+                // Add empty days for alignment
+                for (let i = 0; i < firstDay; i++) {
+                    const empty = document.createElement('div'); 
+                    empty.className = 'day empty'; 
+                    daysDiv.appendChild(empty);
+                }
+                
+                // Add actual days
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dayDiv = document.createElement('div'); 
+                    dayDiv.className = 'day'; 
+                    dayDiv.innerText = d;
+                    dayDiv.setAttribute('role', 'button');
+                    dayDiv.setAttribute('aria-label', `${d} ${m} ${YEAR}`);
+                    
+                    const key = `${YEAR}-${mi + 1}-${d}`;
+                    dayDiv.addEventListener('click', () => openModal(key, mi, d));
+                    updateDayColor(dayDiv, key);
+                    daysDiv.appendChild(dayDiv);
+                }
+                
+                monthDiv.appendChild(daysDiv);
+                monthsGrid.appendChild(monthDiv);
+            });
+            
+            drawMonthChart();
+            calendarLoading.style.display = 'none';
+        } catch (error) {
+            calendarLoading.style.display = 'none';
+            calendarError.textContent = `Error rendering calendar: ${error.message}`;
+            calendarError.style.display = 'block';
+            console.error('Calendar rendering error:', error);
+        }
+    }
+
+    function openModal(key, monthIndex, day) {
+        try {
+            activeKey = key;
+            modalDateInfo.textContent = `${monthNames[monthIndex]} ${day}, ${YEAR}`;
+            overlay.style.display = 'flex';
+            loadChecklist();
+            
+            // Mark selected day visually
+            document.querySelectorAll('.day').forEach(el => el.classList.remove('selected'));
+            
+            // Find the clicked day element and mark it
+            const monthDivs = Array.from(monthsGrid.children);
+            if (monthIndex < monthDivs.length) {
+                const monthDiv = monthDivs[monthIndex];
+                const days = monthDiv.querySelectorAll('.day:not(.empty)');
+                const dayElement = Array.from(days).find(d => parseInt(d.textContent) === day);
+                if (dayElement) {
+                    dayElement.classList.add('selected');
+                }
+            }
+            
+            // Display selected summary on side panel
+            document.getElementById('selectedLabel').textContent = `${monthNames[monthIndex]} ${day}, ${YEAR}`;
+            const saved = JSON.parse(localStorage.getItem(activeKey) || '{}');
+            document.getElementById('selectedProgress').textContent = `Completion: ${calcPercentFromSaved(saved)}%`;
+        } catch (error) {
+            console.error('Error opening modal:', error);
+            alert('Failed to open day details. Please try again.');
+        }
+    }
+
+    function closeModal() { 
+        overlay.style.display = 'none'; 
+        activeKey = null; 
+        document.querySelectorAll('.day').forEach(el => el.classList.remove('selected')); 
+    }
+
+    function loadChecklist() {
+        if (!activeKey) return;
+        
+        try {
+            const saved = JSON.parse(localStorage.getItem(activeKey) || '{}');
+            colRoutine.querySelectorAll('input').forEach(inp => { 
+                inp.checked = !!saved[inp.dataset.key]; 
+            });
+            colNutrition.querySelectorAll('input').forEach(inp => { 
+                inp.checked = !!saved[inp.dataset.key]; 
+            });
+        } catch (error) {
+            console.error('Error loading checklist:', error);
+        }
+    }
+
+    function saveChecklist() {
+        if (!activeKey) return;
+        
+        try {
+            const data = {};
+            colRoutine.querySelectorAll('input').forEach(inp => data[inp.dataset.key] = inp.checked);
+            colNutrition.querySelectorAll('input').forEach(inp => data[inp.dataset.key] = inp.checked);
+            localStorage.setItem(activeKey, JSON.stringify(data));
+            updateAllCalendar();
+            closeModal();
+        } catch (error) {
+            console.error('Error saving checklist:', error);
+            alert('Failed to save data. Please try again.');
+        }
+    }
+
+    function clearChecklist() {
+        if (!activeKey) return;
+        
+        try {
+            if (confirm('Are you sure you want to clear all data for this day?')) {
+                localStorage.removeItem(activeKey);
+                updateAllCalendar();
+                closeModal();
+            }
+        } catch (error) {
+            console.error('Error clearing checklist:', error);
+        }
+    }
+
+    function updateAllCalendar() {
+        document.querySelectorAll('.day').forEach(cell => {
+            if (cell.classList.contains('empty')) return;
+            
+            const monthDiv = cell.closest('.month');
+            if (!monthDiv) return;
+            
+            const monthName = monthDiv.querySelector('h3').innerText;
+            const monthIdx = monthNames.indexOf(monthName);
+            if (monthIdx === -1) return;
+            
+            const dayNum = parseInt(cell.innerText);
+            if (isNaN(dayNum)) return;
+            
+            const key = `${YEAR}-${monthIdx + 1}-${dayNum}`;
+            updateDayColor(cell, key);
+        });
+        
+        drawMonthChart();
+    }
+
+    /* ===== color logic: routine vs nutrition vs both ===== */
+    function updateDayColor(dayDiv, key) {
+        try {
+            const dataStr = localStorage.getItem(key);
+            if (!dataStr) {
+                // Reset to default if no data
+                dayDiv.classList.remove('good', 'mid', 'low', 'nutrition-complete', 'routine-complete', 'both-complete');
+                dayDiv.style.border = '1px solid rgba(0,0,0,0.04)';
+                return;
+            }
+            
+            const data = JSON.parse(dataStr);
+            const routineKeys = ROUTINE_ITEMS.map(i => i.key);
+            const nutritionKeys = NUTRITION_ITEMS.map(i => i.key);
+
+            const rTotal = routineKeys.length, nTotal = nutritionKeys.length;
+            const rDone = routineKeys.filter(k => data[k]).length;
+            const nDone = nutritionKeys.filter(k => data[k]).length;
+
+            // Reset classes and inline styles
+            dayDiv.classList.remove('good', 'mid', 'low', 'nutrition-complete', 'routine-complete', 'both-complete');
+            dayDiv.style.border = '1px solid rgba(0,0,0,0.04)';
+
+            if (rDone === rTotal && nDone === nTotal) {
+                dayDiv.classList.add('both-complete');
+            } else if (rDone === rTotal) {
+                dayDiv.classList.add('routine-complete');
+            } else if (nDone === nTotal) {
+                dayDiv.classList.add('nutrition-complete');
+            } else if (rDone + nDone > 0) {
+                dayDiv.classList.add('mid'); // partial (keeps pastel mid background)
+            }
+            // Otherwise leave default (no additional classes)
+        } catch (error) {
+            console.error('Error updating day color:', error);
+        }
+    }
+
+    function calcPercentFromSaved(saved) {
+        if (!saved) return 0;
+        
+        const keys = [...ROUTINE_ITEMS.map(i => i.key), ...NUTRITION_ITEMS.map(i => i.key)];
+        const total = keys.length;
+        if (total === 0) return 0;
+        
+        let count = 0;
+        keys.forEach(k => { 
+            if (saved[k]) count++; 
+        });
+        
+        return Math.round((count / total) * 100);
+    }
+
+    /* ===== monthly chart (better spacing) ===== */
+    function drawMonthChart() {
+        const ctx = monthChart.getContext('2d');
+        if (!ctx) {
+            console.error('Could not get canvas context');
+            return;
+        }
+        
+        const dpr = window.devicePixelRatio || 1;
+        const width = monthChart.clientWidth;
+        const height = 160;
+        monthChart.width = Math.floor(width * dpr);
+        monthChart.height = Math.floor(height * dpr);
+        ctx.scale(dpr, dpr);
+        
+        // Clear canvas
+        ctx.clearRect(0, 0, width, height);
+        
+        const padding = 14;
+        const gap = 8;
+        const barArea = width - padding * 2;
+        const barWidth = (barArea - (11 * gap)) / 12;
+
+        const avgs = computeMonthlyAverages(); // 0-100
+
+        // Draw background
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, width, height);
+
+        // Draw bars
+        for (let i = 0; i < 12; i++) {
+            const pct = avgs[i] || 0;
+            const barH = Math.round((pct / 100) * 110); // max height 110px
+            const x = padding + i * (barWidth + gap);
+            const y = 140 - barH;
+
+            let color = '#ffd6d6';
+            if (pct >= 80) color = '#c7f3d7';
+            else if (pct >= 40) color = '#ffe5b4';
+
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, barWidth, barH);
+
+            // Percentage above bar
+            if (pct > 0) {
+                ctx.fillStyle = '#334';
+                ctx.font = '11px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(pct + '%', x + barWidth / 2, y - 6);
+            }
+
+            // Month label below
+            ctx.fillStyle = '#586e65';
+            ctx.font = '11px Inter, Arial';
+            ctx.fillText(monthNames[i].slice(0, 3), x + barWidth / 2, 150);
+        }
+    }
+
+    function computeMonthlyAverages() {
+        const months = new Array(12).fill(0);
+        const counts = new Array(12).fill(0);
+        
+        for (let m = 0; m < 12; m++) {
+            const daysInMonth = new Date(YEAR, m + 1, 0).getDate();
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = `${YEAR}-${m + 1}-${d}`;
+                try {
+                    const savedStr = localStorage.getItem(key);
+                    if (savedStr) {
+                        const saved = JSON.parse(savedStr);
+                        if (Object.keys(saved).length) {
+                            const pct = calcPercentFromSaved(saved);
+                            months[m] += pct;
+                            counts[m] += 1;
+                        }
+                    }
+                } catch (error) {
+                    console.error(`Error processing day ${key}:`, error);
+                }
+            }
+        }
+        
+        return months.map((sum, i) => counts[i] ? Math.round(sum / counts[i]) : 0);
+    }
+    
+    // Export data function
+    function exportData() {
+        try {
+            const allData = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.match(/^\d{4}-\d{1,2}-\d{1,2}$/)) {
+                    allData[key] = JSON.parse(localStorage.getItem(key));
+                }
+            }
+            
+            const dataStr = JSON.stringify(allData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const a = document.createElement('a');
+            a.download = `health-tracker-data-${YEAR}.json`;
+            a.href = URL.createObjectURL(dataBlob);
+            a.dataset.downloadurl = ['application/json', a.download, a.href].join(':');
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        } catch (error) {
+            console.error('Error exporting data:', error);
+            alert('Failed to export data. Please try again.');
+        }
+    }
+
+    /* ========== Wire buttons ========== */
+    saveBtn.addEventListener('click', saveChecklist);
+    clearBtn.addEventListener('click', clearChecklist);
+    closeBtn.addEventListener('click', closeModal);
+    exportBtn.addEventListener('click', exportData);
+    
+    // Close modal when clicking outside
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeModal();
+    });
+
+    /* ========== Init ========== */
+    // Show loading state initially
+    calendarLoading.style.display = 'block';
+    
+    // Use requestAnimationFrame for smoother initial rendering
+    requestAnimationFrame(() => {
+        renderYear();
+    });
+
+    // Redraw chart on resize (so text/spacing stays neat)
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(drawMonthChart, 250);
+    });
+});
+</script>
+
+</body>
+</html>
